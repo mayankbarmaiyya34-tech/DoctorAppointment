@@ -1,8 +1,14 @@
 
 import AppRoutes from './routes/AppRoutes'
+import { HealthcareProvider } from './context/HealthcareContext'
 
 function App() {
-  return <AppRoutes />
+  return (
+    <HealthcareProvider>
+      <AppRoutes />
+    </HealthcareProvider>
+  )
 }
 
 export default App
+

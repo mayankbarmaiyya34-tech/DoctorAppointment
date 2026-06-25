@@ -16,10 +16,10 @@ export default function DoctorProfile() {
           <h1>{doctor.name}</h1>
           <p>{doctor.about}</p>
           <div className="doctor-meta wide">
-            <strong>{doctor.rating} patient rating</strong>
-            <strong>{doctor.experience} experience</strong>
+            <strong>★ {doctor.rating} Patient Rating</strong>
+            <strong>💼 {doctor.experience} Experience</strong>
           </div>
-          <AnimatedButton as={Link} to="/booking">Book appointment</AnimatedButton>
+          <AnimatedButton as={Link} to="/booking" state={{ doctorId: doctor.id }}>Book appointment</AnimatedButton>
         </div>
       </GlassCard>
       <GlassCard>

@@ -7,7 +7,7 @@ import Booking from '../pages/Booking'
 import MyAppointments from '../pages/MyAppointments'
 import AdminDashboard from '../pages/AdminDashboard'
 import LoginRegister from '../pages/LoginRegister'
-import UserProfile from '../pages/UserProfile'
+import Contact from '../pages/Contact'
 import AboutHospital from '../pages/AboutHospital'
 
 export default function AppRoutes() {
@@ -21,7 +21,7 @@ export default function AppRoutes() {
         <Route path="/appointments" element={<MyAppointments />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/login" element={<LoginRegister />} />
-        <Route path="/profile" element={<UserProfile />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/about" element={<AboutHospital />} />
       </Route>
     </Routes>

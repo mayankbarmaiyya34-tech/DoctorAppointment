@@ -1,20 +1,21 @@
 import { Link } from 'react-router-dom'
-import GlassCard from './GlassCard'
 import AnimatedButton from './AnimatedButton'
 
 export default function DoctorCard({ doctor }) {
   return (
-    <GlassCard className="doctor-card">
+    <div className="doctor-card">
       <img src={doctor.image} alt={`${doctor.name} portrait`} />
-      <div className="doctor-meta">
-        <span>{doctor.specialty}</span>
-        <strong>{doctor.rating} rating</strong>
+      <div className="doctor-card-body">
+        <div className="doctor-meta">
+          <span>{doctor.specialty}</span>
+          <strong style={{ color: '#f59e0b' }}>★ {doctor.rating}</strong>
+        </div>
+        <h3 style={{ margin: '0 0 6px', fontSize: '1.1rem' }}>{doctor.name}</h3>
+        <p style={{ margin: '0 0 20px', fontSize: '0.85rem' }}>{doctor.experience} experience</p>
+        <AnimatedButton as={Link} to={`/doctor/${doctor.id}`} className="btn-small">
+          View Profile
+        </AnimatedButton>
       </div>
-      <h3>{doctor.name}</h3>
-      <p>{doctor.experience} experience</p>
-      <AnimatedButton as={Link} to={`/doctor/${doctor.id}`} className="btn-small">
-        View Profile
-      </AnimatedButton>
-    </GlassCard>
+    </div>
   )
 }

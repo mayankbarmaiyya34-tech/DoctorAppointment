@@ -2,11 +2,13 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import ScrollToTop from '../components/ScrollToTop'
 
 export default function MainLayout() {
   const location = useLocation()
   return (
     <>
+      <ScrollToTop />
       <Navbar />
       <AnimatePresence mode="wait">
         <motion.main

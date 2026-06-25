@@ -1,3 +1,10 @@
+// ── Local doctor images (from /image folder) ──────────────────────────────────
+import doctorImg  from '../../image/doctor.jpg'   // male, white coat, glasses
+import doctor1Img from '../../image/doctor1.jpg'  // young male, white coat
+import doctor2Img from '../../image/doctor2.jpg'  // male, scrubs, OR corridor
+import doctor3Img from '../../image/doctor3.jpg'  // female, white coat, clinic
+import doctor4Img from '../../image/doctor4.jpg'  // female, teal scrubs, OR
+
 export const doctors = [
   {
     id: 'maya-chen',
@@ -5,7 +12,7 @@ export const doctors = [
     specialty: 'Cardiology',
     rating: 4.9,
     experience: '14 years',
-    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=900&q=80',
+    image: doctor3Img,
     about: 'Board-certified cardiologist focused on preventive heart care, advanced diagnostics, and long-term cardiac wellness.',
     availability: ['Mon 09:00 AM', 'Wed 02:00 PM', 'Fri 11:30 AM'],
   },
@@ -15,7 +22,7 @@ export const doctors = [
     specialty: 'Neurology',
     rating: 4.8,
     experience: '12 years',
-    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=900&q=80',
+    image: doctorImg,
     about: 'Neurologist specializing in migraine care, movement disorders, stroke recovery, and precision treatment planning.',
     availability: ['Tue 10:30 AM', 'Thu 04:00 PM', 'Sat 09:30 AM'],
   },
@@ -25,7 +32,7 @@ export const doctors = [
     specialty: 'Pediatrics',
     rating: 4.9,
     experience: '10 years',
-    image: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=900&q=80',
+    image: doctor4Img,
     about: 'Pediatrician known for family-centered care, newborn wellness, immunization planning, and adolescent health.',
     availability: ['Mon 01:00 PM', 'Tue 03:30 PM', 'Fri 10:00 AM'],
   },
@@ -35,7 +42,7 @@ export const doctors = [
     specialty: 'Dermatology',
     rating: 4.7,
     experience: '9 years',
-    image: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=900&q=80',
+    image: doctor2Img,
     about: 'Dermatology consultant for clinical skin health, cosmetic dermatology, allergy care, and laser therapies.',
     availability: ['Wed 12:00 PM', 'Thu 11:00 AM', 'Sat 02:30 PM'],
   },
@@ -45,7 +52,7 @@ export const doctors = [
     specialty: 'Orthopedics',
     rating: 4.8,
     experience: '16 years',
-    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=900&q=80',
+    image: doctor1Img,
     about: 'Orthopedic surgeon helping patients recover mobility through sports medicine, joint care, and rehab programs.',
     availability: ['Mon 04:00 PM', 'Thu 09:00 AM', 'Fri 03:00 PM'],
   },
@@ -55,7 +62,7 @@ export const doctors = [
     specialty: 'General Medicine',
     rating: 4.9,
     experience: '11 years',
-    image: 'https://images.unsplash.com/photo-1651008376811-b90baee60c1f?auto=format&fit=crop&w=900&q=80',
+    image: doctor3Img,
     about: 'Primary care physician focused on annual wellness, chronic care, preventive screenings, and lifestyle medicine.',
     availability: ['Tue 09:00 AM', 'Wed 05:00 PM', 'Sat 11:00 AM'],
   },
