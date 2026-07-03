@@ -140,6 +140,8 @@ h3 { font-size: var(--font-size-h3); }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
+  justify-content: space-between;
   gap: 20px;
   padding: 12px 24px;
   border: 1px solid rgba(226, 232, 240, 0.8);
@@ -176,6 +178,12 @@ h3 { font-size: var(--font-size-h3); }
   display: flex; 
   gap: 6px; 
   align-items: center; 
+}
+
+.navbar-actions-desktop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .navbar nav a {
@@ -1062,9 +1070,10 @@ p {
 
 @media (max-width: 920px) {
   .navbar { 
-    align-items: flex-start; 
-    flex-wrap: wrap; 
     border-radius: 16px; 
+  }
+  .navbar-actions-desktop {
+    display: none;
   }
   .navbar nav { 
     order: 3; 
@@ -1116,8 +1125,11 @@ p {
     flex-direction: column; 
     display: flex; 
   }
-  .navbar > .button-wrap { 
-    display: none; 
+  .navbar > .button-wrap {
+    display: none;
+  }
+  .navbar-actions-desktop {
+    display: none;
   }
   .hero h1 { 
     font-size: clamp(2rem, 12vw, 3rem); 

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import AnimatedButton from './AnimatedButton'
+import logoImg from '../../image/logo1.png'
 
 export default function Footer() {
   const handleSubscribe = (e) => {
@@ -11,8 +12,8 @@ export default function Footer() {
     <footer className="footer-wrapper">
       <div className="footer-rich footer">
         <div className="footer-col">
-          <h3 style={{ margin: 0, fontSize: '1.45rem', color: '#ffffff', fontFamily: 'var(--font-heading)' }}>
-            <span>+</span> ClarityCare
+          <h3 style={{ margin: 0, fontSize: '1.45rem', color: '#ffffff', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <img src={logoImg} alt="ClarityCare Logo" style={{ width: '150px', height: 'auto' }} />
           </h3>
           <p style={{ margin: '8px 0 16px' }}>Premium connected care for modern families and clinical teams.</p>
           <div>

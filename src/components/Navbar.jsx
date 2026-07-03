@@ -3,6 +3,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useHealthcare } from '../context/HealthcareContext'
 import AnimatedButton from './AnimatedButton'
+import logoImg from '../../image/logo1.png'
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
@@ -31,21 +32,21 @@ export default function Navbar() {
   }
 
   return (
-    <motion.header 
+    <motion.header
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
       className="navbar"
     >
-      <Link className="brand" to="/" aria-label="ClarityCare home" style={{ zIndex: 60 }}>
-        <span>+</span> ClarityCare
+      <Link className="brand" to="/" aria-label="ClarityCare home" style={{ zIndex: 60, display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <img src={logoImg} alt="ClarityCare Logo" style={{ width: '100px', height: '50px' }} />
       </Link>
 
       <nav aria-label="Primary navigation">
         {links.map(([to, label]) => (
-          <NavLink 
-            key={to} 
-            to={to} 
+          <NavLink
+            key={to}
+            to={to}
             style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}
           >
             {({ isActive }) => (
@@ -64,14 +65,14 @@ export default function Navbar() {
         ))}
       </nav>
 
-      <div className="navbar-actions-desktop" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div className="navbar-actions-desktop">
         {currentUser ? (
           <>
             {currentUser.role === 'Patient' && (
               <AnimatedButton as={Link} to="/booking" className="btn-small">Book Visit</AnimatedButton>
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <button 
+              <button
                 type="button"
                 onClick={handleLogout}
                 className="btn btn-small btn-ghost"
@@ -98,9 +99,9 @@ export default function Navbar() {
       </div>
 
       {/* Hamburger button for responsive navigation */}
-      <button 
-        className="navbar-hamburger" 
-        onClick={() => setIsOpen(!isOpen)} 
+      <button
+        className="navbar-hamburger"
+        onClick={() => setIsOpen(!isOpen)}
         aria-label="Toggle navigation menu"
         aria-expanded={isOpen}
       >
@@ -114,21 +115,21 @@ export default function Navbar() {
         <div className="navbar-mobile-drawer">
           <nav className="navbar-mobile-links">
             {links.map(([to, label]) => (
-              <NavLink 
-                key={to} 
-                to={to} 
+              <NavLink
+                key={to}
+                to={to}
                 onClick={() => setIsOpen(false)}
                 className={({ isActive }) => (isActive ? 'active' : '')}
               >
                 {label}
               </NavLink>
             ))}
-            
+
             {currentUser ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px', alignItems: 'center' }}>
                 {currentUser.role === 'Patient' && (
-                  <Link 
-                    to="/booking" 
+                  <Link
+                    to="/booking"
                     onClick={() => setIsOpen(false)}
                     className="btn btn-small"
                     style={{ width: '100%', display: 'flex', justifyContent: 'center' }}
@@ -136,7 +137,7 @@ export default function Navbar() {
                     Book Visit
                   </Link>
                 )}
-                <button 
+                <button
                   onClick={handleLogout}
                   className="btn btn-small btn-ghost"
                   style={{ width: '100%', display: 'flex', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.1)' }}
@@ -146,16 +147,16 @@ export default function Navbar() {
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-                <Link 
-                  to="/booking" 
+                <Link
+                  to="/booking"
                   onClick={() => setIsOpen(false)}
                   className="btn btn-small"
                   style={{ display: 'flex', justifyContent: 'center' }}
                 >
                   Book Visit
                 </Link>
-                <Link 
-                  to="/login" 
+                <Link
+                  to="/login"
                   onClick={() => setIsOpen(false)}
                   className="btn btn-small btn-ghost"
                   style={{ display: 'flex', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.1)' }}
