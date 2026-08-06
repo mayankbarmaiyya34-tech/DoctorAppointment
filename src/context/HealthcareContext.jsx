@@ -1,68 +1,20 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import api from '../config/api'
 import { doctors as initialDoctors } from '../data/healthcareData'
 
 const HealthcareContext = createContext(null)
 
-const defaultPatient = {
-  name: 'Avery Johnson',
-  email: 'avery@example.com',
-  phone: '+1 555 0198',
-  insurance: 'Aetna Premium',
-  address: '1200 Wellness Ave',
-  role: 'Patient'
-}
-
-const initialAppointments = [
-  {
-    id: 'apt-1',
-    doctorName: 'Dr. Maya Chen',
-    department: 'Cardiology',
-    date: '2026-06-04',
-    time: '10:30 AM',
-    status: 'Confirmed',
-    patientName: 'Avery Johnson',
-    patientEmail: 'avery@example.com',
-    notes: 'Routine cardiovascular follow-up.'
-  },
-  {
-    id: 'apt-2',
-    doctorName: 'Dr. Sofia Rivera',
-    department: 'Pediatrics',
-    date: '2026-05-12',
-    time: '02:00 PM',
-    status: 'Completed',
-    patientName: 'Avery Johnson',
-    patientEmail: 'avery@example.com',
-    notes: 'General checkup for vaccine schedules.'
-  },
-  {
-    id: 'apt-3',
-    doctorName: 'Dr. Noah Williams',
-    department: 'Orthopedics',
-    date: '2026-04-28',
-    time: '11:15 AM',
-    status: 'Completed',
-    patientName: 'Avery Johnson',
-    patientEmail: 'avery@example.com',
-    notes: 'Post-injury knee check.'
-  }
-]
-
 export function HealthcareProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(() => {
     const saved = localStorage.getItem('cc_user')
-    return saved ? JSON.parse(saved) : defaultPatient
+    return saved ? JSON.parse(saved) : null
   })
 
-  const [appointments, setAppointments] = useState(() => {
-    const saved = localStorage.getItem('cc_appointments')
-    return saved ? JSON.parse(saved) : initialAppointments
-  })
-
+  const [appointments, setAppointments] = useState([])
   const [doctors, setDoctors] = useState(initialDoctors)
-
   const [toasts, setToasts] = useState([])
+  const [isLoading, setIsLoading] = useState(false)
 
   const addToast = (message, type = 'info') => {
     const id = Date.now()
@@ -85,87 +37,234 @@ export function HealthcareProvider({ children }) {
   }, [currentUser])
 
   useEffect(() => {
-    localStorage.setItem('cc_appointments', JSON.stringify(appointments))
-  }, [appointments])
+    const fetchDoctors = async () => {
+      try {
+        const response = await api.get('/doctors');
+        if (response.data && response.data.length > 0) {
+          const mergedDoctors = initialDoctors.map(frontDoc => {
+            const backDoc = response.data.find(d => d.name === frontDoc.name);
+            if (backDoc) {
+              return { ...frontDoc, id: backDoc.id };
+            }
+            return frontDoc;
+          }).filter(d => typeof d.id === 'number'); // Only keep doctors that exist in the backend
+          
+          setDoctors(mergedDoctors);
+        }
+      } catch (error) {
+        console.error('Error fetching doctors:', error);
+      }
+    };
+    fetchDoctors();
+  }, []);
 
-  const login = (email, password) => {
-    // Basic mock authentication routing
-    if (email === 'admin@claritycare.com' && password === 'admin') {
-      const adminUser = {
-        name: 'Administrator',
-        email: 'admin@claritycare.com',
-        role: 'Admin'
+  useEffect(() => {
+    const fetchAppointments = async () => {
+      if (currentUser && currentUser.token) {
+        setIsLoading(true);
+        try {
+          const endpoint = currentUser.role === 'DOCTOR' ? '/appointments/doctor' : '/appointments/patient';
+          const response = await api.get(endpoint);
+          setAppointments(response.data);
+        } catch (error) {
+          console.error('Error fetching appointments:', error);
+          addToast('Failed to fetch appointments', 'error');
+        } finally {
+          setIsLoading(false);
+        }
+      } else {
+        setAppointments([]);
       }
-      setCurrentUser(adminUser)
-      addToast('Welcome back, Administrator!', 'success')
-      return { success: true, user: adminUser }
-    } else {
-      // Log in as standard patient
-      const patientName = email.split('@')[0].split('.').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ') || 'Avery Johnson'
-      const patientUser = {
-        name: patientName,
-        email: email,
-        phone: '+1 555 0198',
-        insurance: 'Aetna Premium',
-        address: '1200 Wellness Ave',
-        role: 'Patient'
+    };
+    fetchAppointments();
+  }, [currentUser]);
+
+  const login = async (email, password) => {
+    setIsLoading(true)
+    try {
+      const response = await api.post('/auth/login', { email, password })
+      const data = response.data
+      const user = {
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        token: data.token
       }
-      setCurrentUser(patientUser)
-      addToast(`Logged in as ${patientName}.`, 'success')
-      return { success: true, user: patientUser }
+      setCurrentUser(user)
+      addToast(`Welcome back, ${data.name}!`, 'success')
+      setIsLoading(false)
+      return { success: true, user }
+    } catch (error) {
+      setIsLoading(false)
+      const msg = error.response?.data?.message || 'Invalid credentials'
+      addToast(msg, 'error')
+      return { success: false, error: msg }
     }
   }
 
   const logout = () => {
     setCurrentUser(null)
+    setAppointments([])
     addToast('Logged out successfully.', 'info')
   }
 
-  const register = (email, name) => {
-    const newUser = {
-      name,
-      email,
-      phone: '',
-      insurance: '',
-      address: '',
-      role: 'Patient'
+  const register = async (email, name, password) => {
+    setIsLoading(true)
+    try {
+      const response = await api.post('/auth/register', { email, name, password, role: 'PATIENT' })
+      addToast(`Account created! Please log in.`, 'success')
+      setIsLoading(false)
+      return { success: true, user: response.data }
+    } catch (error) {
+      setIsLoading(false)
+      const msg = error.response?.data?.message || 'Registration failed'
+      addToast(msg, 'error')
+      return { success: false, error: msg }
     }
-    setCurrentUser(newUser)
-    addToast(`Account created! Welcome, ${name}.`, 'success')
-    return { success: true, user: newUser }
   }
 
-  const updateUserProfile = (updatedFields) => {
-    setCurrentUser(prev => {
-      if (!prev) return null
-      return { ...prev, ...updatedFields }
-    })
-    addToast('Profile changes saved successfully.', 'success')
-  }
-
-  const bookAppointment = (details) => {
-    const newAppointment = {
-      id: `apt-${Date.now()}`,
-      status: 'Confirmed', // Automatically confirm in our simulator
-      ...details
+  /**
+   * Step 1 of Razorpay flow: creates an order on the backend.
+   * paymentMethod: 'upi' | 'credit_card' | 'debit_card' | 'net_banking' | 'wallet'
+   */
+  const createPaymentOrder = async (appointmentId, amountPaise, currency = 'INR', paymentMethod = null) => {
+    try {
+      const response = await api.post('/payments/create-order', {
+        appointmentId,
+        amount: amountPaise,
+        currency,
+        paymentMethod,
+      })
+      return { success: true, data: response.data }
+    } catch (error) {
+      const msg = error.response?.data?.error || 'Failed to create payment order'
+      addToast(msg, 'error')
+      return { success: false, error: msg }
     }
-    setAppointments(prev => [newAppointment, ...prev])
-    addToast(`Appointment scheduled with ${details.doctorName}.`, 'success')
-    return newAppointment
   }
 
-  const cancelAppointment = (id) => {
-    setAppointments(prev =>
-      prev.map(apt => apt.id === id ? { ...apt, status: 'Cancelled' } : apt)
-    )
-    addToast('Appointment cancelled successfully.', 'warning')
+  /**
+   * Cash on Visit: records a CASH payment in the backend and confirms the appointment.
+   * No payment gateway is involved.
+   */
+  const cashBooking = async (appointmentId, amountPaise, currency = 'INR') => {
+    try {
+      const response = await api.post('/payments/cash-booking', {
+        appointmentId,
+        amount: amountPaise,
+        currency,
+      })
+      addToast('Appointment confirmed! Please pay at the clinic.', 'success')
+      // Refresh appointments list to show CONFIRMED status
+      const endpoint = currentUser?.role === 'DOCTOR' ? '/appointments/doctor' : '/appointments/patient'
+      const fresh = await api.get(endpoint)
+      setAppointments(fresh.data)
+      return { success: true, data: response.data }
+    } catch (error) {
+      const msg = error.response?.data?.error || 'Failed to confirm cash booking'
+      addToast(msg, 'error')
+      return { success: false, error: msg }
+    }
   }
 
-  const updateAppointmentStatus = (id, newStatus) => {
-    setAppointments(prev =>
-      prev.map(apt => apt.id === id ? { ...apt, status: newStatus } : apt)
-    )
-    addToast(`Appointment status updated to ${newStatus}.`, 'info')
+  /**
+   * Step 2 of Razorpay flow: verifies the payment signature on the backend.
+   * On success, the backend confirms the appointment.
+   */
+  const verifyPayment = async (verifyRequest) => {
+    try {
+      const response = await api.post('/payments/verify', verifyRequest)
+      addToast('Payment successful! Appointment confirmed.', 'success')
+      // Refresh appointments list to reflect CONFIRMED status
+      const endpoint = currentUser?.role === 'DOCTOR' ? '/appointments/doctor' : '/appointments/patient'
+      const fresh = await api.get(endpoint)
+      setAppointments(fresh.data)
+      return { success: true, data: response.data }
+    } catch (error) {
+      const msg = error.response?.data?.error || 'Payment verification failed'
+      addToast(msg, 'error')
+      return { success: false, error: msg }
+    }
+  }
+
+
+  const bookAppointment = async (details) => {
+    setIsLoading(true)
+    try {
+      const response = await api.post('/appointments', details)
+      setAppointments(prev => [response.data, ...prev])
+      addToast(`Appointment scheduled successfully.`, 'success')
+      setIsLoading(false)
+      return response.data
+    } catch (error) {
+      setIsLoading(false)
+      const msg = error.response?.data?.message || 'Failed to book appointment'
+      addToast(msg, 'error')
+      throw new Error(msg)
+    }
+  }
+
+  const cancelAppointment = async (id, reason = '') => {
+    setIsLoading(true)
+    try {
+      await api.post(`/appointments/${id}/cancel`, { reason: reason || null })
+      // Update local state: mark as CANCELLED so it moves to the Past tab
+      setAppointments(prev =>
+        prev.map(apt => apt.id === id ? { ...apt, status: 'CANCELLED' } : apt)
+      )
+      addToast('Appointment cancelled successfully.', 'success')
+      setIsLoading(false)
+    } catch (error) {
+      setIsLoading(false)
+      const msg = error.response?.data?.message || error.response?.data || 'Failed to cancel appointment'
+      addToast(typeof msg === 'string' ? msg : 'Failed to cancel appointment', 'error')
+      throw error  // re-throw so MyAppointments can keep dialog open on error
+    }
+  }
+
+
+  const updateAppointmentStatus = async (id, newStatus) => {
+    setIsLoading(true)
+    try {
+      await api.put(`/appointments/${id}/status?status=${newStatus}`)
+      setAppointments(prev =>
+        prev.map(apt => apt.id === id ? { ...apt, status: newStatus } : apt)
+      )
+      addToast(`Appointment status updated to ${newStatus}.`, 'info')
+      setIsLoading(false)
+    } catch (error) {
+      setIsLoading(false)
+      const msg = error.response?.data?.message || 'Failed to update status'
+      addToast(msg, 'error')
+    }
+  }
+
+  const loginWithGoogle = async (googleUser, token) => {
+    setIsLoading(true)
+    try {
+      const res = await api.post('/auth/google', {
+        email: googleUser.email,
+        name: googleUser.name,
+        picture: googleUser.picture,
+        accessToken: token
+      });
+      const userData = res.data;
+      const user = {
+        email: userData.email,
+        name: userData.name,
+        role: userData.role,
+        token: userData.token,
+        image: googleUser.picture // Keep Google picture
+      };
+      setCurrentUser(user)
+      addToast(`Welcome, ${googleUser.name}!`, 'success')
+      setIsLoading(false)
+      return { success: true, user }
+    } catch (error) {
+      setIsLoading(false)
+      addToast('Google login failed', 'error')
+      return { success: false, error: 'Google login failed' }
+    }
   }
 
   return (
@@ -173,10 +272,14 @@ export function HealthcareProvider({ children }) {
       currentUser,
       appointments,
       doctors,
+      isLoading,
       login,
+      loginWithGoogle,
       logout,
       register,
-      updateUserProfile,
+      createPaymentOrder,
+      verifyPayment,
+      cashBooking,
       bookAppointment,
       cancelAppointment,
       updateAppointmentStatus,
@@ -184,9 +287,10 @@ export function HealthcareProvider({ children }) {
       addToast,
       removeToast
     }}>
+
+
       {children}
 
-      {/* Dynamic Floating Toast Container */}
       <div 
         style={{
           position: 'fixed',
@@ -218,7 +322,9 @@ export function HealthcareProvider({ children }) {
                   ? 'rgba(16, 185, 129, 0.18)' 
                   : toast.type === 'warning' 
                     ? 'rgba(245, 158, 11, 0.18)' 
-                    : 'rgba(2, 132, 199, 0.18)',
+                    : toast.type === 'error'
+                      ? 'rgba(220, 38, 38, 0.18)'
+                      : 'rgba(2, 132, 199, 0.18)',
                 borderRadius: '16px',
                 padding: '16px 20px',
                 boxShadow: '0 10px 30px -5px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.03)',
@@ -230,7 +336,6 @@ export function HealthcareProvider({ children }) {
                 overflow: 'hidden'
               }}
             >
-              {/* Left-edge status color tag */}
               <div 
                 style={{
                   position: 'absolute',
@@ -242,7 +347,9 @@ export function HealthcareProvider({ children }) {
                     ? '#10b981' 
                     : toast.type === 'warning' 
                       ? '#f59e0b' 
-                      : '#0284c7'
+                      : toast.type === 'error'
+                        ? '#dc2626'
+                        : '#0284c7'
                 }}
               />
               

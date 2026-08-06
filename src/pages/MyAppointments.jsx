@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useHealthcare } from '../context/HealthcareContext'
 import AppointmentCard from '../components/AppointmentCard'
 import GlassCard from '../components/GlassCard'
+import CancelConfirmDialog from '../components/CancelConfirmDialog'
 
 const TABS = ['Upcoming', 'Past']
 
@@ -15,8 +16,12 @@ const statConfig = [
 ]
 
 export default function MyAppointments() {
-  const { currentUser, appointments, cancelAppointment } = useHealthcare()
+  const { currentUser, appointments, cancelAppointment, doctors } = useHealthcare()
   const [tab, setTab] = useState('Upcoming')
+
+  // ── Cancel dialog state ──────────────────────────────────────────────────
+  const [cancelDialog, setCancelDialog] = useState({ open: false, appointment: null })
+  const [isCancelling, setIsCancelling] = useState(false)
 
   /* ── Not logged in ── */
   if (!currentUser) {
@@ -44,20 +49,74 @@ export default function MyAppointments() {
   }
 
   /* ── Data ── */
-  const userAppointments = appointments.filter(
-    apt => apt.patientEmail?.toLowerCase() === currentUser.email?.toLowerCase()
-  )
+  const userAppointments = appointments || []
+
+  const formattedAppointments = userAppointments.map(apt => {
+    const statusTitleCase = apt.status
+      ? apt.status.charAt(0).toUpperCase() + apt.status.slice(1).toLowerCase()
+      : 'Pending';
+
+    let dateStr = apt.date;
+    let timeStr = apt.time;
+    if (apt.appointmentDate) {
+      const [d, t] = apt.appointmentDate.split('T');
+      dateStr = dateStr || d;
+      if (!timeStr && t) {
+         const [hr, min] = t.split(':');
+         let hour = parseInt(hr, 10);
+         const ampm = hour >= 12 ? 'PM' : 'AM';
+         hour = hour % 12;
+         hour = hour ? hour : 12;
+         timeStr = `${String(hour).padStart(2, '0')}:${min} ${ampm}`;
+      }
+    }
+
+    const doc = doctors?.find(d => String(d.id) === String(apt.doctorId)) || {};
+
+    return {
+      ...apt,
+      status: statusTitleCase,
+      date: dateStr,
+      time: timeStr,
+      department: apt.department || doc.specialty || 'General'
+    }
+  });
 
   const counts = {
-    total:     userAppointments.length,
-    upcoming:  userAppointments.filter(a => a.status === 'Confirmed' || a.status === 'Pending').length,
-    completed: userAppointments.filter(a => a.status === 'Completed').length,
-    cancelled: userAppointments.filter(a => a.status === 'Cancelled').length,
+    total:     formattedAppointments.length,
+    upcoming:  formattedAppointments.filter(a => a.status === 'Confirmed' || a.status === 'Pending').length,
+    completed: formattedAppointments.filter(a => a.status === 'Completed').length,
+    cancelled: formattedAppointments.filter(a => a.status === 'Cancelled').length,
   }
 
   const visible = tab === 'Upcoming'
-    ? userAppointments.filter(a => a.status === 'Confirmed' || a.status === 'Pending')
-    : userAppointments.filter(a => a.status === 'Completed' || a.status === 'Cancelled')
+    ? formattedAppointments.filter(a => a.status === 'Confirmed' || a.status === 'Pending')
+    : formattedAppointments.filter(a => a.status === 'Completed' || a.status === 'Cancelled')
+
+  // ── Cancel dialog handlers (defined after formattedAppointments) ─────────
+
+  /** Open the confirmation dialog for the selected appointment card */
+  const handleCancelClick = (id) => {
+    const apt = formattedAppointments.find(a => a.id === id)
+    setCancelDialog({ open: true, appointment: apt || { id } })
+  }
+
+  /** User confirmed — call the API then close the dialog on success */
+  const handleCancelConfirm = async (reason) => {
+    setIsCancelling(true)
+    try {
+      await cancelAppointment(cancelDialog.appointment.id, reason)
+      setCancelDialog({ open: false, appointment: null })
+    } catch {
+      // Error toast already shown by context; keep dialog open so user can retry
+    } finally {
+      setIsCancelling(false)
+    }
+  }
+
+  const handleCancelClose = () => {
+    if (!isCancelling) setCancelDialog({ open: false, appointment: null })
+  }
 
   return (
     <section className="section page-top">
@@ -186,7 +245,7 @@ export default function MyAppointments() {
               <AppointmentCard
                 key={appointment.id}
                 appointment={appointment}
-                onCancel={cancelAppointment}
+                onCancel={handleCancelClick}
                 index={i}
               />
             ))}
@@ -223,6 +282,15 @@ export default function MyAppointments() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* ── Cancel Confirmation Dialog ── */}
+      <CancelConfirmDialog
+        isOpen={cancelDialog.open}
+        onClose={handleCancelClose}
+        onConfirm={handleCancelConfirm}
+        appointment={cancelDialog.appointment}
+        isLoading={isCancelling}
+      />
     </section>
   )
 }

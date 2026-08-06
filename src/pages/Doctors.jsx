@@ -2,9 +2,7 @@ import { useMemo, useState, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import DoctorCard from '../components/DoctorCard'
-import { doctors } from '../data/healthcareData'
-
-const specialties = ['All', ...new Set(doctors.map((d) => d.specialty))]
+import { useHealthcare } from '../context/HealthcareContext'
 
 // Specialty accent colours
 const PILL_COLORS = {
@@ -58,6 +56,7 @@ function CountBadge({ count, accent }) {
 }
 
 export default function Doctors() {
+  const { doctors } = useHealthcare()
   const [query, setQuery]       = useState('')
   const [specialty, setSpecialty] = useState('All')
   const [focused, setFocused]   = useState(false)
@@ -65,12 +64,14 @@ export default function Doctors() {
   const gridRef   = useRef(null)
   const gridInView = useInView(gridRef, { once: false, margin: '-60px' })
 
+  const specialties = useMemo(() => ['All', ...new Set(doctors.map((d) => d.specialty))], [doctors])
+
   const filtered = useMemo(() =>
     doctors.filter((d) => {
       const text = `${d.name} ${d.specialty}`.toLowerCase()
       return text.includes(query.toLowerCase()) &&
         (specialty === 'All' || d.specialty === specialty)
-    }), [query, specialty])
+    }), [query, specialty, doctors])
 
   const accent = getColor(specialty)
   const clearAll = () => { setQuery(''); setSpecialty('All') }

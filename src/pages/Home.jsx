@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import HeroSection from '../components/HeroSection'
 import GlassCard from '../components/GlassCard'
 import DoctorCard from '../components/DoctorCard'
 import AnimatedButton from '../components/AnimatedButton'
 import StatsCard from '../components/StatsCard'
-import { doctors, services, testimonials } from '../data/healthcareData'
+import { services, testimonials } from '../data/healthcareData'
+import { useHealthcare } from '../context/HealthcareContext'
 
 const serviceIcons = {
   'Heart Care': (
@@ -62,6 +63,8 @@ const faqs = [
 ]
 
 export default function Home() {
+  const navigate = useNavigate()
+  const { doctors } = useHealthcare()
   const [openFaqIndex, setOpenFaqIndex] = useState(null)
 
   const toggleFaq = (index) => {

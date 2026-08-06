@@ -22,6 +22,7 @@ export default function Navbar() {
       links.push(['/admin', 'Admin'])
     } else {
       links.push(['/appointments', 'Appointments'])
+      links.push(['/profile', 'Profile'])
     }
   }
 

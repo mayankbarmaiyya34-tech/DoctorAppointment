@@ -7,6 +7,7 @@ function App() {
     <HealthcareProvider>
       <AppRoutes />
     </HealthcareProvider>
+    
   )
 }
 

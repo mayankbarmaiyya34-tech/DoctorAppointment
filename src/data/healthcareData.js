@@ -4,6 +4,7 @@ import doctor1Img from '../../image/doctor1.jpg'  // young male, white coat
 import doctor2Img from '../../image/doctor2.jpg'  // male, scrubs, OR corridor
 import doctor3Img from '../../image/doctor3.jpg'  // female, white coat, clinic
 import doctor4Img from '../../image/doctor4.jpg'  // female, teal scrubs, OR
+import leilaImg from '../../image/leila_hassan.png'
 
 export const doctors = [
   {
@@ -62,7 +63,7 @@ export const doctors = [
     specialty: 'General Medicine',
     rating: 4.9,
     experience: '11 years',
-    image: doctor3Img,
+    image: leilaImg,
     about: 'Primary care physician focused on annual wellness, chronic care, preventive screenings, and lifestyle medicine.',
     availability: ['Tue 09:00 AM', 'Wed 05:00 PM', 'Sat 11:00 AM'],
   },

@@ -2440,4 +2440,12 @@ p {
   }
 }
 
-
+/* ── Profile page responsive layout ────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .profile-two-col {
+    grid-template-columns: 1fr !important;
+  }
+  .profile-sticky {
+    position: static !important;
+  }
+}

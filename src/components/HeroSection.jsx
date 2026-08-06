@@ -65,7 +65,7 @@ const slides = [
   },
 ]
 
-const SLIDE_DURATION = 3000
+const SLIDE_DURATION = 5000
 
 export default function HeroSection() {
   const [activeSlide, setActiveSlide] = useState(0)
