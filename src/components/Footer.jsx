@@ -30,6 +30,7 @@ export default function Footer() {
             <li><Link to="/about">About Us</Link></li>
             <li><Link to="/booking">Book Appointment</Link></li>
             <li><Link to="/appointments">My Appointments</Link></li>
+            <li><Link to="/admin-login">Admin Login</Link></li>
           </ul>
         </div>
 

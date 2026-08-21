@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useHealthcare } from '../context/HealthcareContext'
 import authImage from '../../image/hospitalimage.jpg'
+import { GoogleLogin } from '@react-oauth/google'
+import { jwtDecode } from 'jwt-decode'
 
 export default function LoginRegister() {
-  const { login, register } = useHealthcare()
+  const { login, register, loginWithGoogle } = useHealthcare()
   const navigate = useNavigate()
   const [isLogin, setIsLogin] = useState(true)
   const [email, setEmail] = useState('')
@@ -12,6 +14,35 @@ export default function LoginRegister() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setError('')
+    try {
+      const decoded = jwtDecode(credentialResponse.credential)
+      const res = await loginWithGoogle({
+        email: decoded.email,
+        name: decoded.name,
+        picture: decoded.picture
+      }, credentialResponse.credential)
+
+      if (res.success) {
+        if (res.user?.role === 'ADMIN') {
+          navigate('/admin')
+        } else {
+          navigate('/profile')
+        }
+      } else {
+        setError(res.error || 'Google login failed')
+      }
+    } catch (err) {
+      console.error(err)
+      setError('Failed to process Google authentication response')
+    }
+  }
+
+  const handleGoogleFailure = () => {
+    setError('Google Sign-In was unsuccessful. Please try again.')
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -257,6 +288,12 @@ export default function LoginRegister() {
         .auth-divider::after {
           margin-left: 12px;
         }
+        .google-btn-wrapper {
+          display: flex;
+          justify-content: center;
+          width: 100%;
+          margin: 16px 0;
+        }
         .auth-toggle {
           margin-top: 24px;
           text-align: center;
@@ -371,6 +408,18 @@ export default function LoginRegister() {
                 {isLogin ? 'Sign In' : 'Sign Up'}
               </button>
             </form>
+
+            <div className="auth-divider">or</div>
+            <div className="google-btn-wrapper">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleFailure}
+                theme="filled_blue"
+                shape="pill"
+                text="continue_with"
+                width="320"
+              />
+            </div>
 
             <div className="auth-toggle">
               {isLogin ? "Don't have an account? " : "Already have an account? "}

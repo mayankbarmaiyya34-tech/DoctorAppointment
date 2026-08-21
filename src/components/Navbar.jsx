@@ -18,7 +18,7 @@ export default function Navbar() {
   ]
 
   if (currentUser) {
-    if (currentUser.role === 'Admin') {
+    if (currentUser.role?.toUpperCase() === 'ADMIN') {
       links.push(['/admin', 'Admin'])
     } else {
       links.push(['/appointments', 'Appointments'])
@@ -69,7 +69,7 @@ export default function Navbar() {
       <div className="navbar-actions-desktop">
         {currentUser ? (
           <>
-            {currentUser.role === 'Patient' && (
+            {currentUser.role?.toUpperCase() === 'PATIENT' && (
               <AnimatedButton as={Link} to="/booking" className="btn-small">Book Visit</AnimatedButton>
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -128,7 +128,7 @@ export default function Navbar() {
 
             {currentUser ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px', alignItems: 'center' }}>
-                {currentUser.role === 'Patient' && (
+                {currentUser.role?.toUpperCase() === 'PATIENT' && (
                   <Link
                     to="/booking"
                     onClick={() => setIsOpen(false)}

@@ -31,10 +31,11 @@ function CardLogos() {
 }
 
 // ── Fee config ────────────────────────────────────────────────────────────────
-const CONSULTATION_FEE = 9999
+const CONSULTATION_FEE = 2000
 const COORDINATION_FEE = 1499
-const TOTAL_INR        = CONSULTATION_FEE + COORDINATION_FEE // ₹11,498
-const TOTAL_PAISE      = TOTAL_INR * 100                     // 1,149,800
+const TOTAL_INR        = CONSULTATION_FEE + COORDINATION_FEE // ₹3,499
+const TOTAL_PAISE      = TOTAL_INR * 100                     // 349,900
+
 
 // ── Payment methods definition (UPI · Card · Cash on Visit) ──────────────────
 const PAYMENT_METHODS = [
@@ -278,6 +279,15 @@ export default function Booking() {
     if (!patientName)  { setError('Full name is required.'); return false }
     if (!patientEmail) { setError('Email address is required.'); return false }
     if (!date)         { setError('Please select an appointment date.'); return false }
+    
+    // Validate that the appointment date is in the current year only
+    const selectedYear = parseInt(date.split('-')[0], 10);
+    const currentYear = new Date().getFullYear();
+    if (selectedYear !== currentYear) {
+      setError('Appointments can only be booked for the current year.');
+      return false;
+    }
+
     if (!selectedSlot) { setError('Please select an available time slot.'); return false }
     if (!activeDoctor || typeof activeDoctor.id !== 'number') {
       setError('Doctor data not properly loaded. Please refresh.'); return false
@@ -365,16 +375,24 @@ export default function Booking() {
         contact: currentUser.phone || '',
       },
       theme: { color: activeMethod?.highlight || '#0284c7' },
-      // Show ONLY UPI and Card tabs in the Razorpay popup
+      // Show ONLY the chosen payment method in the Razorpay popup. Restrict UPI to QR flow only.
       config: {
         display: {
           blocks: {
             banks: {
-              name: 'Pay via UPI or Card',
-              instruments: [
-                { method: 'upi' },
-                { method: 'card' },
-              ],
+              name: selectedMethod === 'upi' ? 'Pay via UPI QR Scanner' : 'Pay via Card',
+              instruments: selectedMethod === 'upi'
+                ? [
+                    {
+                      method: 'upi',
+                      flows: ['qr']
+                    }
+                  ]
+                : [
+                    {
+                      method: 'card'
+                    }
+                  ],
             },
           },
           sequence: ['block.banks'],
@@ -538,7 +556,7 @@ export default function Booking() {
           </div>
 
           {/* Date */}
-          <label>Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required min={new Date().toISOString().split('T')[0]} /></label>
+          <label>Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required min={new Date().toISOString().split('T')[0]} max={`${new Date().getFullYear()}-12-31`} /></label>
 
           {/* Time slots */}
           <div>

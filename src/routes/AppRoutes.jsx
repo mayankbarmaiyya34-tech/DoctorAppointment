@@ -10,6 +10,7 @@ import LoginRegister from '../pages/LoginRegister'
 import Contact from '../pages/Contact'
 import AboutHospital from '../pages/AboutHospital'
 import UserProfile from '../pages/UserProfile'
+import AdminLogin from '../pages/AdminLogin'
 
 export default function AppRoutes() {
   return (
@@ -22,6 +23,7 @@ export default function AppRoutes() {
         <Route path="/appointments" element={<MyAppointments />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/login" element={<LoginRegister />} />
+        <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/profile" element={<UserProfile />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/about" element={<AboutHospital />} />

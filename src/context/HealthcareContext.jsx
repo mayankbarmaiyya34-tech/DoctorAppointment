@@ -36,34 +36,62 @@ export function HealthcareProvider({ children }) {
     }
   }, [currentUser])
 
-  useEffect(() => {
-    const fetchDoctors = async () => {
-      try {
-        const response = await api.get('/doctors');
-        if (response.data && response.data.length > 0) {
-          const mergedDoctors = initialDoctors.map(frontDoc => {
-            const backDoc = response.data.find(d => d.name === frontDoc.name);
-            if (backDoc) {
-              return { ...frontDoc, id: backDoc.id };
-            }
-            return frontDoc;
-          }).filter(d => typeof d.id === 'number'); // Only keep doctors that exist in the backend
-          
-          setDoctors(mergedDoctors);
-        }
-      } catch (error) {
-        console.error('Error fetching doctors:', error);
+  const fetchDoctors = async () => {
+    try {
+      const response = await api.get('/doctors');
+      if (response.data && response.data.length > 0) {
+        // Map backend doctors, merging with initial front-end doctors details if matched by name or email
+        const mergedDoctors = response.data.map(backDoc => {
+          const frontDoc = initialDoctors.find(
+            fd => fd.name.toLowerCase() === backDoc.name.toLowerCase() ||
+                  (fd.email && fd.email.toLowerCase() === backDoc.email.toLowerCase())
+          );
+          if (frontDoc) {
+            return {
+              ...frontDoc,
+              id: backDoc.id,
+              name: backDoc.name,
+              specialty: backDoc.specialty,
+              experience: backDoc.experience,
+              consultationFee: backDoc.consultationFee,
+              qualifications: backDoc.qualifications
+            };
+          } else {
+            // New dynamic doctor registered from Admin Panel
+            return {
+              id: backDoc.id,
+              name: backDoc.name,
+              specialty: backDoc.specialty,
+              rating: 4.8,
+              experience: backDoc.experience || '5 years',
+              image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=400', // Default high-quality online specialist portrait
+              about: 'A dedicated specialist committed to delivering the highest standard of clinical care.',
+              availability: ['Mon 09:00 AM', 'Wed 02:00 PM', 'Fri 11:30 AM'],
+              consultationFee: backDoc.consultationFee,
+              qualifications: backDoc.qualifications
+            };
+          }
+        });
+        setDoctors(mergedDoctors);
       }
-    };
+    } catch (error) {
+      console.error('Error fetching doctors:', error);
+    }
+  };
+
+  useEffect(() => {
     fetchDoctors();
   }, []);
+
 
   useEffect(() => {
     const fetchAppointments = async () => {
       if (currentUser && currentUser.token) {
         setIsLoading(true);
         try {
-          const endpoint = currentUser.role === 'DOCTOR' ? '/appointments/doctor' : '/appointments/patient';
+          const endpoint = currentUser.role?.toUpperCase() === 'ADMIN'
+            ? '/appointments'
+            : (currentUser.role?.toUpperCase() === 'DOCTOR' ? '/appointments/doctor' : '/appointments/patient');
           const response = await api.get(endpoint);
           setAppointments(response.data);
         } catch (error) {
@@ -79,11 +107,18 @@ export function HealthcareProvider({ children }) {
     fetchAppointments();
   }, [currentUser]);
 
-  const login = async (email, password) => {
+  const login = async (email, password, requiredRole = null) => {
     setIsLoading(true)
     try {
       const response = await api.post('/auth/login', { email, password })
       const data = response.data
+      
+      if (requiredRole && data.role?.toUpperCase() !== requiredRole.toUpperCase()) {
+        setIsLoading(false)
+        const errMsg = 'Access Denied: Invalid Administrative Credentials.'
+        return { success: false, error: errMsg }
+      }
+
       const user = {
         name: data.name,
         email: data.email,
@@ -266,6 +301,127 @@ export function HealthcareProvider({ children }) {
       return { success: false, error: 'Google login failed' }
     }
   }
+  const addDoctor = async (doctorData) => {
+    setIsLoading(true);
+    try {
+      const response = await api.post('/admin/doctors', doctorData);
+      addToast(`Dr. ${doctorData.name} registered successfully.`, 'success');
+      await fetchDoctors(); // reload doctor list
+      setIsLoading(false);
+      return { success: true, doctor: response.data };
+    } catch (error) {
+      setIsLoading(false);
+      const msg = error.response?.data?.message || 'Failed to register doctor';
+      addToast(msg, 'error');
+      return { success: false, error: msg };
+    }
+  };
+
+  const updateDoctor = async (id, doctorData) => {
+    setIsLoading(true);
+    try {
+      const response = await api.put(`/admin/doctors/${id}`, doctorData);
+      addToast(`Dr. ${doctorData.name} profile updated.`, 'success');
+      await fetchDoctors(); // reload doctor list
+      setIsLoading(false);
+      return { success: true, doctor: response.data };
+    } catch (error) {
+      setIsLoading(false);
+      const msg = error.response?.data?.message || 'Failed to update doctor';
+      addToast(msg, 'error');
+      return { success: false, error: msg };
+    }
+  };
+
+  const deleteDoctor = async (id) => {
+    setIsLoading(true);
+    try {
+      await api.delete(`/admin/doctors/${id}`);
+      addToast(`Doctor record deleted successfully.`, 'success');
+      await fetchDoctors(); // reload doctor list
+      setIsLoading(false);
+      return { success: true };
+    } catch (error) {
+      setIsLoading(false);
+      const msg = error.response?.data?.message || 'Failed to delete doctor';
+      addToast(msg, 'error');
+      return { success: false, error: msg };
+    }
+  };
+
+  const fetchAdminStats = async () => {
+    try {
+      const res = await api.get('/admin/stats');
+      return res.data;
+    } catch (error) {
+      console.error('Error fetching admin stats:', error);
+      addToast('Failed to fetch dashboard stats', 'error');
+      return null;
+    }
+  };
+
+  const fetchAdminPatients = async () => {
+    try {
+      const res = await api.get('/admin/patients');
+      return res.data;
+    } catch (error) {
+      console.error('Error fetching registered patients:', error);
+      addToast('Failed to fetch patient records', 'error');
+      return [];
+    }
+  };
+
+  const fetchAdminPayments = async () => {
+    try {
+      const res = await api.get('/admin/payments');
+      return res.data;
+    } catch (error) {
+      console.error('Error fetching admin payments:', error);
+      addToast('Failed to fetch payment transactions', 'error');
+      return [];
+    }
+  };
+
+  const fetchPendingDoctors = async () => {
+    try {
+      const res = await api.get('/admin/pending-doctors');
+      return res.data;
+    } catch (error) {
+      console.error('Error fetching pending doctors:', error);
+      return [];
+    }
+  };
+
+  const approveDoctorApp = async (email) => {
+    setIsLoading(true);
+    try {
+      const res = await api.post(`/admin/pending-doctors/approve?email=${encodeURIComponent(email)}`);
+      addToast('Specialist credentialed and added to roster.', 'success');
+      await fetchDoctors(); // refresh active roster
+      setIsLoading(false);
+      return { success: true, data: res.data };
+    } catch (error) {
+      setIsLoading(false);
+      const msg = error.response?.data?.message || 'Failed to approve doctor';
+      addToast(msg, 'error');
+      return { success: false, error: msg };
+    }
+  };
+
+  const rejectDoctorApp = async (email) => {
+    setIsLoading(true);
+    try {
+      await api.post(`/admin/pending-doctors/reject?email=${encodeURIComponent(email)}`);
+      addToast('Application rejected.', 'info');
+      setIsLoading(false);
+      return { success: true };
+    } catch (error) {
+      setIsLoading(false);
+      const msg = error.response?.data?.message || 'Failed to reject doctor';
+      addToast(msg, 'error');
+      return { success: false, error: msg };
+    }
+  };
 
   return (
     <HealthcareContext.Provider value={{
@@ -285,7 +441,17 @@ export function HealthcareProvider({ children }) {
       updateAppointmentStatus,
       toasts,
       addToast,
-      removeToast
+      removeToast,
+      addDoctor,
+      updateDoctor,
+      deleteDoctor,
+      fetchAdminStats,
+      fetchAdminPatients,
+      fetchDoctors,
+      fetchAdminPayments,
+      fetchPendingDoctors,
+      approveDoctorApp,
+      rejectDoctorApp
     }}>
 
 

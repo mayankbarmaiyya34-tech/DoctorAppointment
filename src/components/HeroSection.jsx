@@ -34,7 +34,7 @@ const slides = [
     secondaryCtaText: 'Learn About Us',
     secondaryCtaLink: '/about',
     image: hero2,
-    bgPos: 'center 25%',
+    bgPos: 'center center',
     accent: '#34d399',
   },
   {
