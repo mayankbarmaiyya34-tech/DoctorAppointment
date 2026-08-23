@@ -39,7 +39,7 @@ export function HealthcareProvider({ children }) {
   const fetchDoctors = async () => {
     try {
       const response = await api.get('/doctors');
-      if (response.data && response.data.length > 0) {
+      if (response.data && Array.isArray(response.data) && response.data.length > 0) {
         // Map backend doctors, merging with initial front-end doctors details if matched by name or email
         const mergedDoctors = response.data.map(backDoc => {
           const frontDoc = initialDoctors.find(
